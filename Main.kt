@@ -77,13 +77,13 @@ class MainActivity : Activity() {
             return try {
                 when (mode) {
                     "root" -> runAsRoot(command)
-                    "shizuku" -> runThroughShizuku(command)
+                    "shizuku" -> runThroughShizuku()
                     "wifi" ->
-                        "Não aplicado: esta versão ainda não implementa uma conexão ADB por Depuração Wi‑Fi."
+                        "Não aplicado: conexão ADB por Depuração Wi‑Fi não está implementada."
                     "normal" ->
                         "Não aplicado: o modo Normal não tem permissão para executar este ajuste."
                     else ->
-                        "Não aplicado: Auto não encontrou Root ou Shizuku disponível."
+                        "Não aplicado: Auto não encontrou Root ou Shizuku autorizado."
                 }
             } catch (e: Exception) {
                 "Falha ao tentar aplicar o ajuste: ${e.message ?: "erro desconhecido"}"
@@ -91,8 +91,6 @@ class MainActivity : Activity() {
         }
 
         private fun commandForOption(id: String): String? {
-            // Lista fechada de comandos; nenhum texto recebido do JavaScript
-            // é incorporado ao comando de shell.
             return when (id) {
                 "anim_half" ->
                     "settings put global window_animation_scale 0.5; " +
@@ -127,13 +125,13 @@ class MainActivity : Activity() {
         }
 
         private fun hasRootBinary(): Boolean {
-            val knownPaths = listOf(
+            val paths = listOf(
                 "/system/bin/su",
                 "/system/xbin/su",
                 "/sbin/su",
                 "/vendor/bin/su"
             )
-            return knownPaths.any { path ->
+            return paths.any { path ->
                 try {
                     java.io.File(path).exists()
                 } catch (_: Exception) {
@@ -166,22 +164,17 @@ class MainActivity : Activity() {
             return readProcessResult(process, "Root")
         }
 
-        private fun runThroughShizuku(command: String): String {
+        private fun runThroughShizuku(): String {
             if (!isShizukuRunning()) {
                 return "Shizuku não está ativo. Inicie o serviço do Shizuku e tente novamente."
             }
 
             if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
                 Shizuku.requestPermission(SHIZUKU_REQUEST_CODE)
-                return "Solicitação de permissão enviada ao Shizuku. Autorize e tente novamente."
+                return "Solicitação enviada. Autorize o app no Shizuku."
             }
 
-            val process = Shizuku.newProcess(
-                arrayOf("sh", "-c", command),
-                null,
-                null
-            )
-            return readProcessResult(process, "Shizuku")
+            return "Shizuku está autorizado, mas a execução de comandos ainda não está implementada nesta versão."
         }
 
         private fun readProcessResult(process: Process, source: String): String {
@@ -196,7 +189,7 @@ class MainActivity : Activity() {
                 val detail = stderr.ifBlank {
                     stdout.ifBlank { "O comando terminou com código $exitCode." }
                 }
-                "$source recusou ou não conseguiu aplicar o ajuste (código $exitCode).\n$detail"
+                "$source recusou ou falhou (código $exitCode).\n$detail"
             }
         }
 
